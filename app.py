@@ -1,4 +1,5 @@
 import json
+import os
 import numpy as np
 import streamlit as st
 import tensorflow as tf
@@ -6,6 +7,14 @@ from PIL import Image
 from treatments import get_treatment
 
 st.set_page_config(page_title="Plant Disease Detector", page_icon="🌿")
+
+
+def find_file(name):
+    """model/ folder me dhoondho, nahi mile to bahar (root) me."""
+    for p in (os.path.join("model", name), name):
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError(f"{name} nahi mili (model/ ya root folder me rakho)")
 
 
 def build_model(n_classes):
@@ -26,18 +35,18 @@ def build_model(n_classes):
 
 @st.cache_resource
 def load():
-    with open("model/class_names.json") as f:
+    with open(find_file("class_names.json")) as f:
         names = json.load(f)
     model = build_model(len(names))
     # weights seedha .keras file se load hote hain (Keras version issue nahi aata)
-    model.load_weights("model/plant_model.keras")
+    model.load_weights(find_file("plant_model.keras"))
     return model, names
 
 
 try:
     model, class_names = load()
 except Exception as e:
-    st.error("Model load nahi hua. `model/` folder me plant_model.keras aur class_names.json rakho.")
+    st.error("Model load nahi hua. plant_model.keras aur class_names.json rakho.")
     st.caption(str(e)[:500])
     st.stop()
 
@@ -48,7 +57,7 @@ file = st.file_uploader("Photo chuno", type=["jpg", "jpeg", "png"])
 
 if file:
     img = Image.open(file).convert("RGB")
-    st.image(img, use_container_width=True)
+    st.image(img, width="stretch")
 
     # Rescaling layer model ke andar hai, isliye yahan /255 nahi karna
     arr = np.expand_dims(np.array(img.resize((224, 224)), dtype="float32"), axis=0)
