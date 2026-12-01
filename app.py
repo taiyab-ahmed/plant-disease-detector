@@ -8,6 +8,15 @@ from treatments import get_treatment
 
 st.set_page_config(page_title="Plant Disease Detector", page_icon="🌿")
 
+SURE = 70     # isse upar: bharosemand jawab
+UNSURE = 50   # isse neeche: "pakka pata nahi"
+
+SUPPORTED = (
+    "Apple (seb), Blueberry, Cherry, Corn (makka), Grape (angoor), "
+    "Orange (santra), Peach (aadu), Pepper (shimla mirch), Potato (aloo), "
+    "Raspberry, Soybean, Squash, Strawberry, Tomato (tamatar)"
+)
+
 
 def find_file(name):
     """model/ folder me dhoondho, nahi mile to bahar (root) me."""
@@ -38,7 +47,6 @@ def load():
     with open(find_file("class_names.json")) as f:
         names = json.load(f)
     model = build_model(len(names))
-    # weights seedha .keras file se load hote hain (Keras version issue nahi aata)
     model.load_weights(find_file("plant_model.keras"))
     return model, names
 
@@ -53,13 +61,16 @@ except Exception as e:
 st.title("🌿 Plant Disease Detector")
 st.write("Patte ki saaf photo upload karo (ek patta, simple background).")
 
+with st.expander("Kaunse paudhe supported hain?"):
+    st.write(SUPPORTED)
+    st.caption("Baaki paudhe (neem, aam, tulsi, gehu, chawal aadi) abhi supported nahi hain.")
+
 file = st.file_uploader("Photo chuno", type=["jpg", "jpeg", "png"])
 
 if file:
     img = Image.open(file).convert("RGB")
     st.image(img, width="stretch")
 
-    # Rescaling layer model ke andar hai, isliye yahan /255 nahi karna
     arr = np.expand_dims(np.array(img.resize((224, 224)), dtype="float32"), axis=0)
     pred = model.predict(arr)[0]
 
@@ -67,18 +78,30 @@ if file:
     idx = int(top3[0])
     disease = class_names[idx]
     conf = float(pred[idx]) * 100
+    name = disease.replace("___", " → ").replace("_", " ")
 
-    st.subheader(disease.replace("___", " → ").replace("_", " "))
-    st.write(f"Confidence: **{conf:.1f}%**")
-
-    if conf < 60:
-        st.warning("Model ko pakka nahi hai. Dusri, saaf photo try karo.")
-
-    if "healthy" in disease.lower():
-        st.success("Paudha swasth hai ✅")
+    if conf < UNSURE:
+        st.warning("🤔 Is photo se pakka jawab nahi mil raha.")
+        st.write(
+            "Ho sakta hai ye paudha is app ki list me na ho, ya photo saaf na ho. "
+            "Upar wali list dekho aur ek saaf photo (ek patta, simple background) try karo."
+        )
+        st.caption(f"Sabse milta-julta: {name} ({conf:.1f}%), par is par bharosa mat karo.")
     else:
-        st.warning("Bimari mili ⚠️")
-        st.info("**Ilaaj:** " + get_treatment(disease))
+        st.subheader(name)
+        st.write(f"Confidence: **{conf:.1f}%**")
+
+        if conf < SURE:
+            st.warning("Bharosa kam hai. Dusri saaf photo se dobara check karo.")
+
+        if "healthy" in disease.lower():
+            if conf >= SURE:
+                st.success("Paudha swasth lag raha hai ✅")
+            else:
+                st.info("Swasth ho sakta hai, par pakka nahi.")
+        else:
+            st.warning("Bimari mili ⚠️")
+            st.info("**Ilaaj:** " + get_treatment(disease))
 
     with st.expander("Top 3 predictions"):
         for i in top3:
