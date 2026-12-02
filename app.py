@@ -67,6 +67,11 @@ UI = {
     "not_sure_short": {"en": "Not sure", "hi": "पक्का नहीं", "kn": "ಖಚಿತವಿಲ್ಲ"},
     "privacy": {"en": "Your uploaded photos are stored with your account. Do not upload personal photos.", "hi": "आपकी अपलोड की गई फ़ोटो आपके खाते में सेव होती हैं। निजी फ़ोटो अपलोड न करें।", "kn": "ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಫೋಟೋಗಳು ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ವೈಯಕ್ತಿಕ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಬೇಡಿ."},
     "storage_warning": {"en": "Note: on the free online version, saved data may be erased when the app restarts.", "hi": "ध्यान दें: फ़्री ऑनलाइन वर्शन पर ऐप रीस्टार्ट होने पर सेव किया डेटा मिट सकता है।", "kn": "ಗಮನಿಸಿ: ಉಚಿತ ಆನ್‌ಲೈನ್ ಆವೃತ್ತಿಯಲ್ಲಿ ಆ್ಯಪ್ ರೀಸ್ಟಾರ್ಟ್ ಆದಾಗ ಉಳಿಸಿದ ಡೇಟಾ ಅಳಿಸಿಹೋಗಬಹುದು."},
+    "possible_title": {"en": "Possible matches (confirm with an expert)", "hi": "संभावित मिलान (विशेषज्ञ से पुष्टि करें)", "kn": "ಸಾಧ್ಯವಿರುವ ಹೋಲಿಕೆಗಳು (ತಜ್ಞರಿಂದ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ)"},
+    "most_likely": {"en": "Most likely", "hi": "सबसे संभावित", "kn": "ಹೆಚ್ಚು ಸಾಧ್ಯತೆ"},
+    "history_locked_note": {"en": "Your history is private. Enter your password to view it.", "hi": "आपकी हिस्ट्री निजी है। देखने के लिए अपना पासवर्ड डालें।", "kn": "ನಿಮ್ಮ ಇತಿಹಾಸ ಖಾಸಗಿ. ನೋಡಲು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ."},
+    "unlock_btn": {"en": "Unlock history", "hi": "हिस्ट्री अनलॉक करें", "kn": "ಇತಿಹಾಸ ಅನ್‌ಲಾಕ್ ಮಾಡಿ"},
+    "lock_btn": {"en": "Lock history", "hi": "हिस्ट्री लॉक करें", "kn": "ಇತಿಹಾಸ ಲಾಕ್ ಮಾಡಿ"},
     "model_error": {"en": "Model could not be loaded.", "hi": "मॉडल लोड नहीं हो सका।", "kn": "ಮಾದರಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ."},
 }
 
@@ -342,7 +347,10 @@ def delete_history(username, row_id):
 
 
 # ===== UI =====
-lang_label = st.selectbox("🌐 Language / भाषा / ಭಾಷೆ", list(LANGS), key="lang_label")
+head_left, head_right = st.columns([3, 1])
+with head_right:
+    lang_label = st.selectbox("Language / भाषा / ಭಾಷೆ", list(LANGS), key="lang_label",
+                              label_visibility="collapsed")
 lang = LANGS[lang_label]
 
 
@@ -351,7 +359,8 @@ def t(key, **kw):
     return s.format(**kw) if kw else s
 
 
-st.title("🌿 " + t("title"))
+with head_left:
+    st.title("🌿 " + t("title"))
 
 # ---------------- LOGIN / REGISTER ----------------
 if not st.session_state.get("user"):
@@ -367,6 +376,7 @@ if not st.session_state.get("user"):
                 st.error(t("too_many"))
             elif check_user(lu.strip(), lp):
                 st.session_state["user"] = lu.strip()
+                st.session_state["hist_ok"] = False
                 st.session_state["fails"] = 0
                 st.rerun()
             else:
@@ -402,6 +412,7 @@ c1, c2 = st.columns([3, 1])
 c1.write(t("hello", u=user))
 if c2.button(t("logout")):
     st.session_state.pop("user", None)
+    st.session_state.pop("hist_ok", None)
     st.rerun()
 
 
@@ -448,6 +459,18 @@ def predict(file_bytes):
     return np.asarray(model.predict(arr, verbose=0)[0])
 
 
+def show_possible(top3, pred, with_treatment):
+    st.markdown(f"**{t('possible_title')}**")
+    for i in top3:
+        k = class_names[int(i)]
+        label = f"{name_of(k, lang)}: {pred[int(i)] * 100:.1f}%"
+        if with_treatment and "healthy" not in k.lower():
+            with st.expander(label):
+                st.write(f"**{t('treatment')}:** {treatment_of(k, lang)}")
+        else:
+            st.write("• " + label)
+
+
 tab_detect, tab_hist = st.tabs([t("tab_detect"), t("tab_history")])
 
 with tab_detect:
@@ -473,23 +496,23 @@ with tab_detect:
             st.warning(t("unsure_title"))
             st.write(t("unsure_body"))
             st.caption(t("closest", n=nm, c=conf))
-        else:
+            show_possible(top3, pred, with_treatment=False)
+        elif conf >= SURE:
             st.subheader(nm)
             st.write(f"{t('confidence')}: **{conf:.1f}%**")
-            if conf < SURE:
-                st.warning(t("low_conf"))
             if "healthy" in key.lower():
-                if conf >= SURE:
-                    st.success(t("healthy_sure"))
-                else:
-                    st.info(t("healthy_maybe"))
+                st.success(t("healthy_sure"))
             else:
                 st.warning(t("disease_found"))
                 st.info(f"**{t('treatment')}:** {treatment_of(key, lang)}")
-
-        with st.expander(t("top3")):
-            for i in top3:
-                st.write(f"{name_of(class_names[int(i)], lang)}: {pred[int(i)] * 100:.1f}%")
+            with st.expander(t("top3")):
+                for i in top3:
+                    st.write(f"{name_of(class_names[int(i)], lang)}: {pred[int(i)] * 100:.1f}%")
+        else:
+            st.warning(t("low_conf"))
+            st.write(f"**{t('most_likely')}:** {nm}")
+            st.write(f"{t('confidence')}: **{conf:.1f}%**")
+            show_possible(top3, pred, with_treatment=True)
 
         if save_result(user, data, fhash, key, conf):
             st.caption("💾 " + t("saved_note"))
@@ -497,24 +520,43 @@ with tab_detect:
             st.caption("💾 " + t("already_saved"))
 
 with tab_hist:
-    rows = list_history(user)
-    if not rows:
-        st.info(t("no_history"))
-    for rid, path, ckey, cval, when in rows:
-        a, b = st.columns([1, 3])
-        if os.path.exists(path):
-            a.image(path, width=110)
-        with b:
-            if cval < UNSURE:
-                st.write(f"**{t('not_sure_short')}**")
-                st.caption(t("closest", n=name_of(ckey, lang), c=cval))
-            else:
-                st.write(f"**{name_of(ckey, lang)}**")
-                st.caption(f"{t('confidence')}: {cval:.1f}%")
-            st.caption(when)
-            if st.button(t("delete"), key=f"del_{rid}"):
-                delete_history(user, rid)
+    if not st.session_state.get("hist_ok"):
+        st.info(t("history_locked_note"))
+        with st.form("unlock_form"):
+            up = st.text_input(t("password"), type="password", key="up")
+            ub = st.form_submit_button(t("unlock_btn"))
+        if ub:
+            if st.session_state.get("fails", 0) >= 5:
+                st.error(t("too_many"))
+            elif check_user(user, up):
+                st.session_state["hist_ok"] = True
+                st.session_state["fails"] = 0
                 st.rerun()
-    st.caption(t("storage_warning"))
+            else:
+                st.session_state["fails"] = st.session_state.get("fails", 0) + 1
+                st.error(t("bad_login"))
+    else:
+        if st.button(t("lock_btn")):
+            st.session_state["hist_ok"] = False
+            st.rerun()
+        rows = list_history(user)
+        if not rows:
+            st.info(t("no_history"))
+        for rid, path, ckey, cval, when in rows:
+            a_col, b_col = st.columns([1, 3])
+            if os.path.exists(path):
+                a_col.image(path, width=110)
+            with b_col:
+                if cval < UNSURE:
+                    st.write(f"**{t('not_sure_short')}**")
+                    st.caption(t("closest", n=name_of(ckey, lang), c=cval))
+                else:
+                    st.write(f"**{name_of(ckey, lang)}**")
+                    st.caption(f"{t('confidence')}: {cval:.1f}%")
+                st.caption(when)
+                if st.button(t("delete"), key=f"del_{rid}"):
+                    delete_history(user, rid)
+                    st.rerun()
+        st.caption(t("storage_warning"))
 
 st.caption(t("disclaimer"))
