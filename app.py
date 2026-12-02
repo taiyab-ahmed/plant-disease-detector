@@ -13,15 +13,14 @@ from PIL import Image
 
 st.set_page_config(page_title="Plant Disease Detector", page_icon="🌿")
 
-# Upar ka toolbar (Fork / GitHub icon / menu) aur neeche ka badge chhupao
+# Sirf GitHub se jude hisse chhupao (GitHub icon, GitHub links, neeche ka profile photo).
+# Baaki sab (3 dots menu, header, footer) jaisa tha waisa rehta hai.
 st.markdown(
     """
     <style>
-    [data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stDecoration"],
-    [data-testid="stAppDeployButton"], [data-testid="stStatusWidget"],
-    #MainMenu, footer {display: none !important;}
-    [class*="viewerBadge"], [class*="ViewerBadge"],
-    [class*="profileContainer"], [class*="ProfileContainer"] {display: none !important;}
+    a[href*="github.com"],
+    [class*="profileContainer" i], [class*="profilePreview" i],
+    a[href*="share.streamlit.io/user"] {display: none !important;}
     </style>
     """,
     unsafe_allow_html=True,
