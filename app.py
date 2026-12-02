@@ -13,6 +13,20 @@ from PIL import Image
 
 st.set_page_config(page_title="Plant Disease Detector", page_icon="🌿")
 
+# Upar ka toolbar (Fork / GitHub icon / menu) aur neeche ka badge chhupao
+st.markdown(
+    """
+    <style>
+    [data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stDecoration"],
+    [data-testid="stAppDeployButton"], [data-testid="stStatusWidget"],
+    #MainMenu, footer {display: none !important;}
+    [class*="viewerBadge"], [class*="ViewerBadge"],
+    [class*="profileContainer"], [class*="ProfileContainer"] {display: none !important;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 SURE = 70     # isse upar: bharosemand jawab
 UNSURE = 50   # isse neeche: "pakka pata nahi"
 DATA_DIR = "data"
