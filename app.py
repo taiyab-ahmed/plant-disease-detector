@@ -347,10 +347,9 @@ def delete_history(username, row_id):
 
 
 # ===== UI =====
-head_left, head_right = st.columns([3, 1])
+head_left, head_right = st.columns([2, 1])
 with head_right:
-    lang_label = st.selectbox("Language / भाषा / ಭಾಷೆ", list(LANGS), key="lang_label",
-                              label_visibility="collapsed")
+    lang_label = st.selectbox("🌐 Language", list(LANGS), key="lang_label")
 lang = LANGS[lang_label]
 
 
