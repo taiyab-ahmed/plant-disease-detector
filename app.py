@@ -85,6 +85,8 @@ UI = {
     "history_locked_note": {"en": "Your history is private. Enter your password to view it.", "hi": "आपकी हिस्ट्री निजी है। देखने के लिए अपना पासवर्ड डालें।", "kn": "ನಿಮ್ಮ ಇತಿಹಾಸ ಖಾಸಗಿ. ನೋಡಲು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ."},
     "unlock_btn": {"en": "Unlock history", "hi": "हिस्ट्री अनलॉक करें", "kn": "ಇತಿಹಾಸ ಅನ್‌ಲಾಕ್ ಮಾಡಿ"},
     "lock_btn": {"en": "Lock history", "hi": "हिस्ट्री लॉक करें", "kn": "ಇತಿಹಾಸ ಲಾಕ್ ಮಾಡಿ"},
+    "speak_btn": {"en": "🔊 Listen", "hi": "🔊 सुनें", "kn": "🔊 ಕೇಳಿ"},
+    "voice_unavailable": {"en": "Voice is not available right now. Please try again.", "hi": "अभी आवाज़ उपलब्ध नहीं है। फिर कोशिश करें।", "kn": "ಈಗ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."},
     "model_error": {"en": "Model could not be loaded.", "hi": "मॉडल लोड नहीं हो सका।", "kn": "ಮಾದರಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ."},
 }
 
@@ -241,6 +243,59 @@ DEFAULT_TREATMENT = {
     "hi": "अपने नज़दीकी कृषि विज्ञान केंद्र (KVK) से संपर्क करें।",
     "kn": "ನಿಮ್ಮ ಹತ್ತಿರದ ಕೃಷಿ ವಿಜ್ಞಾನ ಕೇಂದ್ರವನ್ನು (KVK) ಸಂಪರ್ಕಿಸಿ.",
 }
+
+SPEAK = {
+    "disease": {
+        "en": "{n}. Disease detected. Treatment: {tr} ",
+        "hi": "{n}। बीमारी मिली है। इलाज: {tr} ",
+        "kn": "{n}. ರೋಗ ಪತ್ತೆಯಾಗಿದೆ. ಚಿಕಿತ್ಸೆ: {tr} ",
+    },
+    "healthy": {
+        "en": "{n}. The plant looks healthy. ",
+        "hi": "{n}। पौधा स्वस्थ लग रहा है। ",
+        "kn": "{n}. ಸಸ್ಯ ಆರೋಗ್ಯವಾಗಿ ಕಾಣುತ್ತಿದೆ. ",
+    },
+    "mid": {
+        "en": "I am not fully sure. The most likely answer is {n}. Please try another clear photo, or ask an agriculture expert. ",
+        "hi": "मुझे पूरा भरोसा नहीं है। सबसे संभावित जवाब है {n}। कृपया दूसरी साफ़ फ़ोटो लें, या कृषि विशेषज्ञ से पूछें। ",
+        "kn": "ನನಗೆ ಪೂರ್ತಿ ಖಚಿತವಿಲ್ಲ. ಹೆಚ್ಚು ಸಾಧ್ಯತೆಯ ಉತ್ತರ {n}. ದಯವಿಟ್ಟು ಇನ್ನೊಂದು ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಕೃಷಿ ತಜ್ಞರನ್ನು ಕೇಳಿ. ",
+    },
+    "unsure": {
+        "en": "I could not get a sure answer from this photo. This plant may not be supported, or the photo is not clear. Please try a clear photo of one leaf, or ask an agriculture expert. ",
+        "hi": "इस फ़ोटो से मुझे पक्का जवाब नहीं मिला। हो सकता है यह पौधा सपोर्टेड न हो, या फ़ोटो साफ़ न हो। कृपया एक पत्ते की साफ़ फ़ोटो लें, या कृषि विशेषज्ञ से पूछें। ",
+        "kn": "ಈ ಫೋಟೋದಿಂದ ನನಗೆ ಖಚಿತ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ಈ ಸಸ್ಯ ಬೆಂಬಲಿತವಲ್ಲದಿರಬಹುದು, ಅಥವಾ ಫೋಟೋ ಸ್ಪಷ್ಟವಿಲ್ಲದಿರಬಹುದು. ದಯವಿಟ್ಟು ಒಂದು ಎಲೆಯ ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಕೃಷಿ ತಜ್ಞರನ್ನು ಕೇಳಿ. ",
+    },
+}
+
+
+PLUS = {"en": " plus ", "hi": " और ", "kn": " ಮತ್ತು "}
+
+
+def clean_for_speech(text, lang="en"):
+    for a, b in (("→", ", "), ("(", ", "), (")", " "), ("/", " "), ("**", ""), ("+", PLUS[lang])):
+        text = text.replace(a, b)
+    return " ".join(text.split())
+
+
+def speech_text(band, key, lang):
+    n = clean_for_speech(name_of(key, lang), lang)
+    if band == "unsure":
+        return clean_for_speech(SPEAK["unsure"][lang], lang)
+    if band == "mid":
+        return clean_for_speech(SPEAK["mid"][lang].format(n=n), lang)
+    if "healthy" in key.lower():
+        msg = SPEAK["healthy"][lang].format(n=n)
+    else:
+        msg = SPEAK["disease"][lang].format(n=n, tr=treatment_of(key, lang))
+    return clean_for_speech(msg + UI["disclaimer"][lang], lang)
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def make_audio(text, lang_code):
+    from gtts import gTTS  # internet chahiye; requirements.txt me gTTS hona chahiye
+    buf = io.BytesIO()
+    gTTS(text=text, lang=lang_code).write_to_fp(buf)
+    return buf.getvalue()
 
 
 def name_of(key, lang):
@@ -503,6 +558,14 @@ with tab_detect:
         key = class_names[int(top3[0])]
         conf = float(pred[int(top3[0])]) * 100
         nm = name_of(key, lang)
+
+        band = "unsure" if conf < UNSURE else ("sure" if conf >= SURE else "mid")
+        if st.button(t("speak_btn"), key="speak"):
+            try:
+                audio = make_audio(speech_text(band, key, lang), lang)
+                st.audio(audio, format="audio/mp3", autoplay=True)
+            except Exception:
+                st.warning(t("voice_unavailable"))
 
         if conf < UNSURE:
             st.warning(t("unsure_title"))
